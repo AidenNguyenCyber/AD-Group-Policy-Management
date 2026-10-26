@@ -15,6 +15,8 @@ Contoso has employees across departments and branch offices. Configuring each wo
 
 I used **Group Policy Objects (GPOs)**, **Group Policy Preferences (GPP)**, and **item-level targeting** to manage these tasks from the domain while limiting settings to the intended users and computers.
 
+The work covered three different problems: consistent application settings, targeted access to resources, and centrally stored user folders. Each required a different policy configuration and a way to check the resulting behavior.
+
 **Technologies:** Windows Server, Active Directory Domain Services, Group Policy Management, Group Policy Preferences, Office ADMX templates, and Folder Redirection.
 
 ---
@@ -40,6 +42,8 @@ Contoso wanted the Excel Developer tab enabled and a consistent default save loc
 
 I imported the Office administrative templates into `C:\Windows\PolicyDefinitions`, then created a domain-linked GPO named **Office settings**.
 
+The ADMX templates made Excel-specific settings available in the policy editor. I configured these under **User Configuration** because the changes were intended to follow the targeted domain user.
+
 | Excel policy | Configuration |
 |---|---|
 | Display Developer tab in the Ribbon | Enabled |
@@ -57,9 +61,13 @@ After running `gpupdate /force` on `LON-CL1`, I opened Excel and checked both ch
 
 **Result:** The Developer tab appeared, and the Save As dialog opened at the configured Desktop location. Both settings worked on the test workstation.
 
+Checking Excel after `gpupdate /force` mattered because seeing a configured GPO does not prove it reached the user. Both checks confirmed the expected application behavior.
+
 ## 2. Apply Targeted Group Policy Preferences
 
 Contoso needed different configurations for different groups and locations. I created a **Preferences** GPO to handle these settings without relying on separate scripts or applying everything to all users.
+
+GPP offers built-in interfaces for drive mappings, shortcuts, and local groups. Item-level targeting allows different preference items to apply only when the intended conditions are met.
 
 ### IT Department — Notepad Shortcut
 
@@ -68,6 +76,8 @@ I configured a shortcut to `C:\Windows\System32\Notepad.exe` on the All Users De
 ![Notepad desktop shortcut targeted to IT group membership](images/04-notepad-it-group-targeting.png)
 
 This demonstrates group-based targeting. The shortcut configuration was captured, but I did not independently capture its deployment on an IT user's desktop.
+
+I chose security group targeting because the shortcut was intended for IT members. Group membership provides a clear way to manage who qualifies without maintaining a separate GPO for each person.
 
 ### Branch Office 1 — Mapped Network Drive
 
@@ -82,6 +92,8 @@ I replaced the branch's script-based drive mapping with a GPP Drive Maps entry:
 | Targeting | Branch Office 1 OU |
 
 ![Branch Office 1 OU selected for drive mapping targeting](images/05-branch-office-drive-targeting.png)
+
+OU targeting fit this requirement because the mapped drive was intended for Branch Office 1. GPP also makes the drive letter, share path, and reconnect setting easier to review than a custom logon script.
 
 I signed in on `LON-CL1` as `Contoso\Tonnie` and checked File Explorer.
 
@@ -99,6 +111,8 @@ I checked the local Administrators group on `LON-CL1`. The designated group was 
 
 This distinction matters: access intended for servers should not automatically extend to regular workstations.
 
+The workstation check was useful **negative verification**: the server-only group was not present where it should not apply. A separate check on a target server would be needed to verify the positive side of that rule.
+
 ## 3. Redirect User Documents to Network Storage
 
 Contoso wanted to reduce dependence on files stored only on individual workstations. I created a shared directory on `LON-DC1` and linked a **Folder Redirection** GPO to Branch Office 1.
@@ -108,6 +122,8 @@ For Documents, I selected **Basic — Redirect everyone's folder to the same loc
 `\\LON-DC1\Branch1Redirect`
 
 I also configured Music and Pictures to follow Documents.
+
+Creating a folder for each user under the shared root keeps the redirected content organized. The GPO was linked to Branch Office 1 so that this storage configuration targeted the intended users.
 
 ![Documents Folder Redirection configured with centralized root path](images/08-folder-redirection-settings.png)
 
@@ -122,6 +138,8 @@ The location resolved to `\\LON-DC1\Branch1Redirect\Tonnie`. I also opened Docum
 ![Music and Pictures folders present in redirected Documents](images/10-redirected-folder-contents.png)
 
 **Result:** Documents was redirected to the specified network location for the tested user.
+
+Checking the folder properties after signing back in provided evidence of client-side application, not just a policy setting. The expected Music and Pictures folders were also present.
 
 *Production consideration:* The lab used **Everyone Read/Write** share permissions as instructed. A production setup would also need properly scoped NTFS permissions, access controls, and tested backups.
 
@@ -138,10 +156,14 @@ The location resolved to `\\LON-DC1\Branch1Redirect\Tonnie`. I also opened Docum
 
 Group Policy made these settings easier to manage centrally, while targeting limited which users and systems received them. The lab verified the Office settings, branch drive mapping, and redirected folder on a client; it did **not** separately demonstrate IT shortcut deployment or server-side administrator membership.
 
+**Operational value:** Office policies help reduce inconsistent settings. GPP offers a maintainable alternative to some scripts, while targeting helps avoid placing resources or administrative access on the wrong systems. Folder Redirection supports centralized file management. These are practical benefits, not measured organization-wide time savings.
+
 ## What I Learned
 
 The most useful lesson was that **centralized management doesn't mean applying every policy to everyone**. Security groups, organizational units, and operating-system targeting let administrators tailor configurations to different needs.
 
 I also learned to verify the result on the client rather than assuming a configured GPO has taken effect. Checking Excel, the mapped drive, and the redirected folder made the outcome clear.
+
+The targeting methods served different needs: a security group for IT membership, an OU for branch users, and an operating system condition for servers. Choosing the right condition mattered as much as configuring the setting.
 
 **Skills demonstrated:** Active Directory, GPOs, ADMX, Group Policy Preferences, item-level targeting, drive mapping, local group administration, Group Policy refresh, and Folder Redirection.
