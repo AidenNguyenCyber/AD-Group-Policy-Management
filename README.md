@@ -1,21 +1,21 @@
 # Advanced Group Policy Management
 
 **Centralized Windows Administration with Active Directory Group Policy**  
-Microsoft Software & Systems Academy (MSSA) — Server and Cloud Administration
+Microsoft Software & Systems Academy (MSSA) | Server and Cloud Administration
 
 ![Illustrated cover for Advanced Group Policy Management](images/group-policy-cover.jpg)
 
-## Project Overview
+## Overview
 
 In this project, I used Active Directory Group Policy to manage Microsoft Office settings, network drive mappings, targeted administrative access, and user folders in a simulated Contoso domain.
 
-### Business Scenario
+### Lab scenario
 
 Contoso has employees across departments and branch offices. Configuring each workstation by hand makes it harder to keep Office settings consistent, maintain drive-mapping scripts, and give the right resources to the right people. The company also wants user files stored centrally rather than tied to one computer.
 
 I used **Group Policy Objects (GPOs)**, **Group Policy Preferences (GPP)**, and **item-level targeting** to manage these tasks from the domain while limiting settings to the intended users and computers.
 
-The work covered three different problems: consistent application settings, targeted access to resources, and centrally stored user folders. Each required a different policy configuration and a way to check the resulting behavior.
+I checked each configuration on the client where the lab allowed it: in Excel, File Explorer, local group membership, and folder properties.
 
 **Technologies:** Windows Server, Active Directory Domain Services, Group Policy Management, Group Policy Preferences, Office ADMX templates, and Folder Redirection.
 
@@ -32,7 +32,7 @@ The work covered three different problems: consistent application settings, targ
 
 ![Conceptual diagram of Contoso Group Policy and different deployment targets](images/group-policy-diagram.jpg)
 
-*The illustration summarizes the policy areas and targeting concepts. The screenshots below show actual lab settings and observed results.*
+*The diagram shows the policy targets. Configuration and client screenshots follow.*
 
 ---
 
@@ -61,7 +61,7 @@ After running `gpupdate /force` on `LON-CL1`, I opened Excel and checked both ch
 
 **Result:** The Developer tab appeared, and the Save As dialog opened at the configured Desktop location. Both settings worked on the test workstation.
 
-Checking Excel after `gpupdate /force` mattered because seeing a configured GPO does not prove it reached the user. Both checks confirmed the expected application behavior.
+I checked Excel itself after the policy refresh to confirm that both settings reached the user.
 
 ## 2. Apply Targeted Group Policy Preferences
 
@@ -69,17 +69,17 @@ Contoso needed different configurations for different groups and locations. I cr
 
 GPP offers built-in interfaces for drive mappings, shortcuts, and local groups. Item-level targeting allows different preference items to apply only when the intended conditions are met.
 
-### IT Department — Notepad Shortcut
+### IT Department: Notepad Shortcut
 
 I configured a shortcut to `C:\Windows\System32\Notepad.exe` on the All Users Desktop and set **item-level targeting to the IT security group**.
 
 ![Notepad desktop shortcut targeted to IT group membership](images/04-notepad-it-group-targeting.png)
 
-This demonstrates group-based targeting. The shortcut configuration was captured, but I did not independently capture its deployment on an IT user's desktop.
+I saved the shortcut and its IT-group targeting. I did not capture a separate desktop check for an IT user.
 
 I chose security group targeting because the shortcut was intended for IT members. Group membership provides a clear way to manage who qualifies without maintaining a separate GPO for each person.
 
-### Branch Office 1 — Mapped Network Drive
+### Branch Office 1: Mapped Network Drive
 
 I replaced the branch's script-based drive mapping with a GPP Drive Maps entry:
 
@@ -101,7 +101,7 @@ I signed in on `LON-CL1` as `Contoso\Tonnie` and checked File Explorer.
 
 **Result:** **Drive for Branch Office 1 (`S:`)** appeared under Network Locations. This confirmed that the mapping applied to the branch user.
 
-### Server Administration — Local Group Targeting
+### Server Administration: Local Group Targeting
 
 I created the domain group **Computer Administrators** and configured a preference to add it to the local Administrators group only when the computer matched **Windows Server 2025 Family**.
 
@@ -109,9 +109,7 @@ I created the domain group **Computer Administrators** and configured a preferen
 
 I checked the local Administrators group on `LON-CL1`. The designated group was absent, consistent with the server-only targeting rule. I did not separately verify its membership on a target server.
 
-This distinction matters: access intended for servers should not automatically extend to regular workstations.
-
-The workstation check was useful **negative verification**: the server-only group was not present where it should not apply. A separate check on a target server would be needed to verify the positive side of that rule.
+The workstation check confirmed that the server-only group had stayed off the client. I would also need to check a target server to confirm that it received the membership.
 
 ## 3. Redirect User Documents to Network Storage
 
@@ -139,13 +137,13 @@ The location resolved to `\\LON-DC1\Branch1Redirect\Tonnie`. I also opened Docum
 
 **Result:** Documents was redirected to the specified network location for the tested user.
 
-Checking the folder properties after signing back in provided evidence of client-side application, not just a policy setting. The expected Music and Pictures folders were also present.
+The folder properties and contents matched the redirection settings after I signed back in.
 
 *Production consideration:* The lab used **Everyone Read/Write** share permissions as instructed. A production setup would also need properly scoped NTFS permissions, access controls, and tested backups.
 
 ---
 
-## Results and Impact
+## Results
 
 | Area | Observed result |
 |---|---|
@@ -156,14 +154,14 @@ Checking the folder properties after signing back in provided evidence of client
 
 Group Policy made these settings easier to manage centrally, while targeting limited which users and systems received them. The lab verified the Office settings, branch drive mapping, and redirected folder on a client; it did **not** separately demonstrate IT shortcut deployment or server-side administrator membership.
 
-**Operational value:** Office policies help reduce inconsistent settings. GPP offers a maintainable alternative to some scripts, while targeting helps avoid placing resources or administrative access on the wrong systems. Folder Redirection supports centralized file management. These are practical benefits, not measured organization-wide time savings.
+With these settings in GPOs, I could review the Office configuration, drive mapping, and folder paths centrally. The targeting rules scoped each configuration to its intended users or computers.
 
 ## What I Learned
 
-The most useful lesson was that **centralized management doesn't mean applying every policy to everyone**. Security groups, organizational units, and operating-system targeting let administrators tailor configurations to different needs.
+I got more comfortable choosing a target for each setting: a security group for IT membership, an OU for branch users, and an operating-system condition for servers.
 
 I also learned to verify the result on the client rather than assuming a configured GPO has taken effect. Checking Excel, the mapped drive, and the redirected folder made the outcome clear.
 
-The targeting methods served different needs: a security group for IT membership, an OU for branch users, and an operating system condition for servers. Choosing the right condition mattered as much as configuring the setting.
+The client checks helped me catch the difference between a saved setting and one that had actually applied.
 
-**Skills demonstrated:** Active Directory, GPOs, ADMX, Group Policy Preferences, item-level targeting, drive mapping, local group administration, Group Policy refresh, and Folder Redirection.
+**Skills practiced:** Active Directory, GPOs, ADMX, Group Policy Preferences, item-level targeting, drive mapping, local group administration, Group Policy refresh, and Folder Redirection.
